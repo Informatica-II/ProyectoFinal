@@ -26,21 +26,7 @@ Nivel2::Nivel2(QGraphicsScene *scene, QObject *parent)
     zonaMeta(nullptr),
     etiquetaMeta(nullptr),
     areaMeta(8.0f, 68.0f, 56.0f, 56.0f),
-    plantillaMapa{
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
-        {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1},
-        {1,1,1,1,0,1,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1},
-        {1,0,0,1,0,1,1,0,0,1,1,0,0,1,0,0,0,0,1,0,1},
-        {1,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1},
-        {1,0,0,1,0,1,1,1,1,1,1,1,0,0,0,0,0,0,1,0,1},
-        {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
-        {1,1,1,0,0,0,0,1,1,1,0,1,1,1,0,0,0,0,1,1,1},
-        {1,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,1},
-        {1,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1},
-        {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
-        {1,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1},
-        {1,0,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0,0,1}
-    },
+    plantillaMapa(nullptr),
     barraVidaFondo(nullptr),
     barraVidaRelleno(nullptr),
     textoVidaMarge(nullptr),
@@ -69,7 +55,49 @@ bool Nivel2::estaNivelCompletado() const {
     return nivelCompletado;
 }
 
+void Nivel2::crearPlantillaMapa() {
+    if (plantillaMapa != nullptr) {
+        destruirPlantillaMapa();
+    }
+
+    const int base[FILAS][COLUMNAS] = {
+        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
+        {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1},
+        {1,1,1,1,0,1,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1},
+        {1,0,0,1,0,1,1,0,0,1,1,0,0,1,0,0,0,0,1,0,1},
+        {1,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1},
+        {1,0,0,1,0,1,1,1,1,1,1,1,0,0,0,0,0,0,1,0,1},
+        {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+        {1,1,1,0,0,0,0,1,1,1,0,1,1,1,0,0,0,0,1,1,1},
+        {1,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,1},
+        {1,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1},
+        {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+        {1,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1},
+        {1,0,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0,0,1}
+    };
+
+    plantillaMapa = new int*[FILAS];
+    for (int f = 0; f < FILAS; ++f) {
+        plantillaMapa[f] = new int[COLUMNAS];
+        for (int c = 0; c < COLUMNAS; ++c) {
+            plantillaMapa[f][c] = base[f][c];
+        }
+    }
+}
+
+void Nivel2::destruirPlantillaMapa() {
+    if (plantillaMapa == nullptr) return;
+
+    for (int f = 0; f < FILAS; ++f) {
+        delete[] plantillaMapa[f];
+    }
+    delete[] plantillaMapa;
+    plantillaMapa = nullptr;
+}
+
 void Nivel2::crearMapa() {
+    if (!plantillaMapa) return;
+
     QPixmap texMuro(":/imagenes/Muro.png");
     QPixmap muroEscalado;
     if (!texMuro.isNull()) {
@@ -715,6 +743,8 @@ void Nivel2::ejecutarVictoria() {
 }
 
 bool Nivel2::hayColisionConMuro(float nuevaX, float nuevaY) const {
+    if (!plantillaMapa) return false;
+
     const float izq = nuevaX + 26.0f;
     const float der = nuevaX + 54.0f;
     const float arr = nuevaY + 80.0f;
@@ -782,6 +812,7 @@ void Nivel2::iniciarNivel() {
     escena->setSceneRect(0, 0, 1376, 834);
     iniciarMusicaFondo();
 
+    crearPlantillaMapa();
     cargarSpritesAtaque();
     crearMapa();
     crearEnemigos();
@@ -839,6 +870,8 @@ void Nivel2::limpiarNivel() {
         escena->clear();
         muros.clear();
     }
+
+    destruirPlantillaMapa();
 
     bonos.clear();
     donaciones.clear();

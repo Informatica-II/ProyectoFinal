@@ -66,7 +66,9 @@ private:
     static const int COLUMNAS = 21;
     static const int TAM_CELDA = 64;
 
-    int plantillaMapa[FILAS][COLUMNAS];
+    int **plantillaMapa;
+    void crearPlantillaMapa();
+    void destruirPlantillaMapa();
     QVector<QGraphicsItem*> muros;
 
     void crearMapa();
