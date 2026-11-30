@@ -4,7 +4,6 @@
 #include <QObject>
 #include <QGraphicsPixmapItem>
 #include <QTimer>
-#include <QPixmap>
 
 class Fondo : public QObject, public QGraphicsPixmapItem {
     Q_OBJECT

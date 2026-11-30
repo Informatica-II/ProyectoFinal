@@ -1,4 +1,5 @@
 #include "PersonajeNivel1.h"
+#include <QGraphicsDropShadowEffect>
 
 PersonajeNivel1::PersonajeNivel1() : PersonajeBase() {
     gravedad = 0.8f;
@@ -25,12 +26,20 @@ PersonajeNivel1::PersonajeNivel1() : PersonajeBase() {
     contadorAnimacion = 0;
 
     setPixmap(spriteCorrer.copy(0, 0, anchoFrame, altoFrame));
+
+    invulnerable = false;
+    timerInvulnerable = new QTimer(this);
+    timerInvulnerable->setSingleShot(true);
+    connect(timerInvulnerable, &QTimer::timeout, this, [this]() {
+        invulnerable = false;
+        setGraphicsEffect(nullptr);
+    });
 }
 
 void PersonajeNivel1::keyPressEvent(QKeyEvent *event) {
     if (event->isAutoRepeat()) return;
 
-    if (!timerJuego->isActive()) {
+    if (!timerJuego || !timerJuego->isActive()) {
         event->ignore();
         return;
     }
@@ -76,7 +85,6 @@ void PersonajeNivel1::actualizarMovimiento() {
     }
 
     setZValue(10 + carrilActual);
-
     setPos(x(), nuevaPosY);
 }
 
@@ -102,6 +110,18 @@ void PersonajeNivel1::actualizarAnimacion() {
     }
 }
 
+void PersonajeNivel1::activarInvulnerabilidad(int duracionMs) {
+    invulnerable = true;
+
+    QGraphicsDropShadowEffect* aura = new QGraphicsDropShadowEffect();
+    aura->setBlurRadius(25);
+    aura->setColor(QColor(57, 255, 20));
+    aura->setOffset(0, 0);
+    setGraphicsEffect(aura);
+
+    timerInvulnerable->start(duracionMs);
+}
+
 void PersonajeNivel1::resetearPosicion() {
     carrilActual = 1;
     limiteSueloY = posicionesCarriles[carrilActual];
@@ -109,6 +129,10 @@ void PersonajeNivel1::resetearPosicion() {
     enElSuelo = true;
     frameActual = 0;
     contadorAnimacion = 0;
+
+    invulnerable = false;
+    if (timerInvulnerable) timerInvulnerable->stop();
+    setGraphicsEffect(nullptr);
 
     setZValue(10 + carrilActual);
     setPixmap(spriteCorrer.copy(0, 0, anchoFrame, altoFrame));

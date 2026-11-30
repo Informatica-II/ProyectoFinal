@@ -1,10 +1,14 @@
 #include "Nivel1.h"
 #include <QRandomGenerator>
-#include "Obstaculo.h"
 #include <QFont>
+#include <QFile>
+#include <QDir>
+#include <QUrl>
+#include "Obstaculo.h"
+#include "Bono.h"
 
 Nivel1::Nivel1(QGraphicsScene* escena) : QObject() {
-    this->escenaActual = escena;
+    escenaActual = escena;
     juegoActivo = false;
 
     jugador = nullptr;
@@ -27,6 +31,11 @@ Nivel1::Nivel1(QGraphicsScene* escena) : QObject() {
 
     avalancha = nullptr;
     timerAtaqueAvalancha = nullptr;
+    timerGeneradorBonos = nullptr;
+
+    musicaFondo = nullptr;
+    salidaAudio = nullptr;
+    tempMusica = nullptr;
 }
 
 void Nivel1::configurarDificultad(int dif) {
@@ -40,6 +49,7 @@ void Nivel1::configurarDificultad(int dif) {
         tiempoMeta = 25000;
         intervaloAtaqueAvalancha = 4000;
         tiempoVueloEscombro = 1.5f;
+        intervaloBono = 9000;
         break;
     case 3:
         intervaloSpawn = 1200;
@@ -48,6 +58,7 @@ void Nivel1::configurarDificultad(int dif) {
         tiempoMeta = 45000;
         intervaloAtaqueAvalancha = 2000;
         tiempoVueloEscombro = 0.95f;
+        intervaloBono = 13000;
         break;
     default:
         intervaloSpawn = 1800;
@@ -56,6 +67,7 @@ void Nivel1::configurarDificultad(int dif) {
         tiempoMeta = 35000;
         intervaloAtaqueAvalancha = 3000;
         tiempoVueloEscombro = 1.2f;
+        intervaloBono = 11000;
         break;
     }
 }
@@ -64,6 +76,7 @@ void Nivel1::iniciarNivel() {
     fondoMenu = new QGraphicsPixmapItem(QPixmap(":/imagenes/FondoNivel1.jpg"));
     fondoMenu->setZValue(0);
     escenaActual->addItem(fondoMenu);
+    iniciarMusicaFondo();
 
     textoDificultad = new QGraphicsTextItem("SELECCIONA LA DIFICULTAD");
     textoDificultad->setFont(QFont("Arial", 36, QFont::Bold));
@@ -113,12 +126,12 @@ void Nivel1::iniciarNivel() {
 void Nivel1::comenzarPartida(int dif) {
     if (jugador != nullptr) return;
 
-    if (fondoMenu)      { escenaActual->removeItem(fondoMenu);      delete fondoMenu;      fondoMenu = nullptr; }
-    if (textoDificultad){ escenaActual->removeItem(textoDificultad);delete textoDificultad;textoDificultad = nullptr; }
+    if (fondoMenu)       { escenaActual->removeItem(fondoMenu);       delete fondoMenu;       fondoMenu = nullptr; }
+    if (textoDificultad) { escenaActual->removeItem(textoDificultad); delete textoDificultad; textoDificultad = nullptr; }
 
-    if (proxyFacil)     { escenaActual->removeItem(proxyFacil);     proxyFacil->deleteLater();   proxyFacil = nullptr; }
-    if (proxyNormal)    { escenaActual->removeItem(proxyNormal);    proxyNormal->deleteLater();  proxyNormal = nullptr; }
-    if (proxyDificil)   { escenaActual->removeItem(proxyDificil);   proxyDificil->deleteLater(); proxyDificil = nullptr; }
+    if (proxyFacil)   { escenaActual->removeItem(proxyFacil);   proxyFacil->deleteLater();   proxyFacil = nullptr; }
+    if (proxyNormal)  { escenaActual->removeItem(proxyNormal);  proxyNormal->deleteLater();  proxyNormal = nullptr; }
+    if (proxyDificil) { escenaActual->removeItem(proxyDificil); proxyDificil->deleteLater(); proxyDificil = nullptr; }
 
     configurarDificultad(dif);
     juegoActivo = true;
@@ -172,22 +185,22 @@ void Nivel1::comenzarPartida(int dif) {
     timerGeneradorObstaculos = new QTimer(this);
     connect(timerGeneradorObstaculos, &QTimer::timeout, this, &Nivel1::generarObstaculo);
     timerGeneradorObstaculos->start(intervaloSpawn);
+
+    timerGeneradorBonos = new QTimer(this);
+    connect(timerGeneradorBonos, &QTimer::timeout, this, &Nivel1::generarBono);
+    timerGeneradorBonos->start(intervaloBono);
 }
 
 void Nivel1::generarObstaculo() {
     if (!juegoActivo) return;
 
     int carrilAleatorio = QRandomGenerator::global()->bounded(3);
-    int coordY = 0;
-
+    int coordY = 470;
     if (carrilAleatorio == 0) coordY = 400;
-    else if (carrilAleatorio == 1) coordY = 470;
     else if (carrilAleatorio == 2) coordY = 540;
 
     Obstaculo* nuevoObstaculo = new Obstaculo(coordY, velocidadObstaculos, jugador);
-
     connect(nuevoObstaculo, &Obstaculo::jugadorGolpeado, this, &Nivel1::ejecutarGameOver);
-
     escenaActual->addItem(nuevoObstaculo);
 }
 
@@ -219,24 +232,48 @@ void Nivel1::actualizarProgreso() {
     }
 }
 
-void Nivel1::ejecutarVictoria() {
-    if (!juegoActivo) return;
+void Nivel1::detenerPartida() {
     juegoActivo = false;
+    detenerMusicaFondo();
 
-    timerProgreso->stop();
-    timerGeneradorObstaculos->stop();
+    if (timerProgreso) timerProgreso->stop();
+    if (timerGeneradorObstaculos) timerGeneradorObstaculos->stop();
     if (timerAtaqueAvalancha) timerAtaqueAvalancha->stop();
+    if (timerGeneradorBonos) timerGeneradorBonos->stop();
 
-    jugador->morir();
-    fondo1->detener();
-    fondo2->detener();
+    if (jugador) jugador->morir();
+    if (fondo1) fondo1->detener();
+    if (fondo2) fondo2->detener();
+
+    if (!escenaActual) return;
 
     for (QGraphicsItem* item : escenaActual->items()) {
-        Obstaculo* roca = dynamic_cast<Obstaculo*>(item);
-        if (roca) {
+        if (Obstaculo* roca = dynamic_cast<Obstaculo*>(item)) {
             roca->detener();
+        } else if (Bono* bono = dynamic_cast<Bono*>(item)) {
+            bono->detener();
         }
     }
+}
+
+void Nivel1::limpiarEntidadesActivas() {
+    if (!escenaActual) return;
+
+    QList<QGraphicsItem*> paraBorrar;
+    for (QGraphicsItem* item : escenaActual->items()) {
+        if (dynamic_cast<Obstaculo*>(item) || dynamic_cast<Bono*>(item)) {
+            paraBorrar.append(item);
+        }
+    }
+    for (QGraphicsItem* item : paraBorrar) {
+        escenaActual->removeItem(item);
+        delete item;
+    }
+}
+
+void Nivel1::ejecutarVictoria() {
+    if (!juegoActivo) return;
+    detenerPartida();
 
     textoVictoria = new QGraphicsTextItem("¡NIVEL COMPLETADO!");
     textoVictoria->setFont(QFont("Arial", 45, QFont::Bold));
@@ -248,22 +285,7 @@ void Nivel1::ejecutarVictoria() {
 
 void Nivel1::ejecutarGameOver() {
     if (!juegoActivo) return;
-    juegoActivo = false;
-
-    timerGeneradorObstaculos->stop();
-    if (timerProgreso) timerProgreso->stop();
-    if (timerAtaqueAvalancha) timerAtaqueAvalancha->stop();
-
-    jugador->morir();
-    fondo1->detener();
-    fondo2->detener();
-
-    for (QGraphicsItem* item : escenaActual->items()) {
-        Obstaculo* rocaEnPantalla = dynamic_cast<Obstaculo*>(item);
-        if (rocaEnPantalla) {
-            rocaEnPantalla->detener();
-        }
-    }
+    detenerPartida();
 
     textoGameOver = new QGraphicsTextItem("GAME OVER");
     textoGameOver->setFont(QFont("Arial", 40, QFont::Bold));
@@ -273,7 +295,6 @@ void Nivel1::ejecutarGameOver() {
     escenaActual->addItem(textoGameOver);
 
     botonReinicio = new QPushButton("Reiniciar Nivel");
-
     botonReinicio->setFixedSize(200, 50);
     botonReinicio->setStyleSheet(
         "QPushButton {"
@@ -287,7 +308,6 @@ void Nivel1::ejecutarGameOver() {
     connect(botonReinicio, &QPushButton::clicked, this, &Nivel1::reiniciarNivel);
 
     proxyBotonReinicio = escenaActual->addWidget(botonReinicio);
-
     proxyBotonReinicio->setPos(588, 350);
     proxyBotonReinicio->setZValue(101);
 }
@@ -306,68 +326,81 @@ void Nivel1::reiniciarNivel() {
         botonReinicio = nullptr;
     }
 
-    QList<Obstaculo*> rocasParaBorrar;
-    for (QGraphicsItem* item : escenaActual->items()) {
-        if (Obstaculo* roca = dynamic_cast<Obstaculo*>(item)) {
-            rocasParaBorrar.append(roca);
-        }
-    }
-    for (Obstaculo* roca : rocasParaBorrar) {
-        escenaActual->removeItem(roca);
-        delete roca;
-    }
-
-    fondo1->setPos(0, 0);
-    fondo2->setPos(fondo1->getAncho(), 0);
-
-    jugador->resetearPosicion();
-
-    fondo1->reanudar();
-    fondo2->reanudar();
-    jugador->revivir();
-    timerGeneradorObstaculos->start(intervaloSpawn);
-
-    juegoActivo = true;
-
-    if (jugador) {
-        jugador->setFocus();
-    }
-
     if (textoVictoria) {
         escenaActual->removeItem(textoVictoria);
         delete textoVictoria;
         textoVictoria = nullptr;
     }
 
+    limpiarEntidadesActivas();
+
+    if (fondo1 && fondo2) {
+        fondo1->setPos(0, 0);
+        fondo2->setPos(fondo1->getAncho(), 0);
+        fondo1->reanudar();
+        fondo2->reanudar();
+    }
+
+    if (jugador) {
+        jugador->resetearPosicion();
+        jugador->revivir();
+        jugador->setFocus();
+    }
+
+    iniciarMusicaFondo();
+    juegoActivo = true;
     tiempoTranscurrido = 0;
-    if (barraProgreso) {
-        barraProgreso->setRect(0, 0, 0, 25);
+
+    if (barraProgreso) barraProgreso->setRect(0, 0, 0, 25);
+    if (timerGeneradorObstaculos) timerGeneradorObstaculos->start(intervaloSpawn);
+    if (timerProgreso) timerProgreso->start(50);
+    if (timerAtaqueAvalancha) timerAtaqueAvalancha->start(intervaloAtaqueAvalancha);
+    if (timerGeneradorBonos) timerGeneradorBonos->start(intervaloBono);
+}
+
+void Nivel1::generarBono() {
+    if (!juegoActivo) return;
+
+    int carrilAleatorio = QRandomGenerator::global()->bounded(3);
+    int coordY = 470;
+    if (carrilAleatorio == 0) coordY = 400;
+    else if (carrilAleatorio == 2) coordY = 540;
+
+    Bono* nuevoBono = new Bono(coordY, velocidadObstaculos, jugador);
+    escenaActual->addItem(nuevoBono);
+}
+
+void Nivel1::iniciarMusicaFondo() {
+    if (!musicaFondo) {
+        musicaFondo = new QMediaPlayer(this);
+        salidaAudio = new QAudioOutput(this);
+        musicaFondo->setAudioOutput(salidaAudio);
+        salidaAudio->setVolume(0.5f);
+        musicaFondo->setLoops(QMediaPlayer::Infinite);
+
+        QFile recurso(":/musica/Musica.mp3");
+        tempMusica = new QTemporaryFile(this);
+        tempMusica->setFileTemplate(QDir::tempPath() + "/simpsons_XXXXXX.mp3");
+
+        if (recurso.open(QIODevice::ReadOnly) && tempMusica->open()) {
+            tempMusica->write(recurso.readAll());
+            tempMusica->flush();
+            musicaFondo->setSource(QUrl::fromLocalFile(tempMusica->fileName()));
+        }
     }
-    if (timerProgreso) {
-        timerProgreso->start(50);
-    }
-    if (timerAtaqueAvalancha){
-        timerAtaqueAvalancha->start(intervaloAtaqueAvalancha);
+
+    musicaFondo->play();
+}
+
+void Nivel1::detenerMusicaFondo() {
+    if (musicaFondo) {
+        musicaFondo->stop();
     }
 }
 
 Nivel1::~Nivel1() {
-    if (timerGeneradorObstaculos) timerGeneradorObstaculos->stop();
-    if (timerProgreso) timerProgreso->stop();
-    if (timerAtaqueAvalancha) timerAtaqueAvalancha->stop();
-
-    if (escenaActual) {
-        QList<Obstaculo*> rocasParaBorrar;
-        for (QGraphicsItem* item : escenaActual->items()) {
-            if (Obstaculo* roca = dynamic_cast<Obstaculo*>(item)) {
-                rocasParaBorrar.append(roca);
-            }
-        }
-        for (Obstaculo* roca : rocasParaBorrar) {
-            escenaActual->removeItem(roca);
-            delete roca;
-        }
-    }
+    detenerPartida();
+    limpiarEntidadesActivas();
 
     delete jugador;
     delete avalancha;

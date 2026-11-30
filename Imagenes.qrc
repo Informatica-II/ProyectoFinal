@@ -5,5 +5,27 @@
         <file>imagenes/FondoNivel1.jpg</file>
         <file>imagenes/Roca.png</file>
         <file>imagenes/avalancha.png</file>
+        <file>imagenes/Dona.png</file>
+        <file>imagenes/springfield.jpg</file>
+        <file>imagenes/MargeRunBack.png</file>
+        <file>imagenes/MargeRunDer.png</file>
+        <file>imagenes/MargeRunFront.png</file>
+        <file>imagenes/MargeRunIzq.png</file>
+        <file>imagenes/MargeQuieta.png</file>
+        <file>imagenes/MoeDer.png</file>
+        <file>imagenes/MoeIzq.png</file>
+        <file>imagenes/MoeBack.png</file>
+        <file>imagenes/MoeFront.png</file>
+        <file>imagenes/Money.png</file>
+        <file>imagenes/Muro.png</file>
+        <file>imagenes/MargeAtBa.png</file>
+        <file>imagenes/MargeAtDe.png</file>
+        <file>imagenes/MargeAtFr.png</file>
+        <file>imagenes/MargeAtIz.png</file>
+        <file>imagenes/MoeAtBa.png</file>
+        <file>imagenes/MoeAtDe.png</file>
+        <file>imagenes/MoeAtFr.png</file>
+        <file>imagenes/MoeAtIz.png</file>
+        <file>musica/Musica.mp3</file>
     </qresource>
 </RCC>

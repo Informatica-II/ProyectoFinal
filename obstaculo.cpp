@@ -1,24 +1,22 @@
 #include "Obstaculo.h"
-#include <QGraphicsScene>
 #include <QBrush>
 #include <QPen>
 
-Obstaculo::Obstaculo(int carrilY, int velocidad, PersonajeNivel1* jugador) {
+Obstaculo::Obstaculo(int carrilY, int velocidad, PersonajeNivel1* jugador)
+    : QObject(), QGraphicsPixmapItem() {
     QPixmap pixmapObstaculo(":/imagenes/Roca.png");
     setPixmap(pixmapObstaculo);
 
     esParabolico = false;
     marcaImpacto = nullptr;
 
-    this->velocidadX = velocidad;
-    this->carrilAsignado = carrilY;
-    this->homero = jugador;
+    velocidadX = velocidad;
+    carrilAsignado = carrilY;
+    homero = jugador;
 
     setPos(1376, carrilY + 40);
 
-    int capaZ = 10;
-    if (carrilY == 470) capaZ = 11;
-    if (carrilY == 540) capaZ = 12;
+    int capaZ = (carrilY == 470) ? 11 : (carrilY == 540) ? 12 : 10;
     setZValue(capaZ);
 
     timerMovimiento = new QTimer(this);
@@ -29,13 +27,13 @@ Obstaculo::Obstaculo(int carrilY, int velocidad, PersonajeNivel1* jugador) {
 Obstaculo::Obstaculo(int carrilY, float duracionVuelo, PersonajeNivel1* jugador, QGraphicsScene* escena)
     : QObject(), QGraphicsPixmapItem() {
 
-    this->esParabolico = true;
-    this->carrilAsignado = carrilY;
-    this->homero = jugador;
-    this->tiempoVuelo = duracionVuelo;
-    this->tiempoActual = 0.0f;
-    this->anguloRotacion = 0.0f;
-    this->gravedad = 950.0f;
+    esParabolico = true;
+    carrilAsignado = carrilY;
+    homero = jugador;
+    tiempoVuelo = duracionVuelo;
+    tiempoActual = 0.0f;
+    anguloRotacion = 0.0f;
+    gravedad = 950.0f;
 
     QPixmap sprite(":/imagenes/Roca.png");
     setPixmap(sprite.scaled(50, 50, Qt::KeepAspectRatio, Qt::SmoothTransformation));
@@ -68,7 +66,7 @@ Obstaculo::Obstaculo(int carrilY, float duracionVuelo, PersonajeNivel1* jugador,
     timerMovimiento->start(16);
 }
 
-void Obstaculo::mover() { 
+void Obstaculo::mover() {
     if (esParabolico) {
         tiempoActual += 0.016f;
 
@@ -80,9 +78,10 @@ void Obstaculo::mover() {
         setRotation(anguloRotacion);
 
         if (tiempoActual >= tiempoVuelo) {
-            timerMovimiento->stop();
+            detener();
 
-            if (homero && static_cast<int>(homero->getSueloActual()) == carrilAsignado) {
+            if (homero && !homero->esInvulnerable() &&
+                static_cast<int>(homero->getSueloActual()) == carrilAsignado) {
                 emit jugadorGolpeado();
                 return;
             }
@@ -101,11 +100,9 @@ void Obstaculo::mover() {
 
     setPos(x() - velocidadX, y());
 
-    if (this->collidesWithItem(homero)) {
-        if (this->carrilAsignado == homero->getSueloActual()) {
-
+    if (homero && !homero->esInvulnerable() && collidesWithItem(homero)) {
+        if (carrilAsignado == homero->getSueloActual()) {
             float alturaDelSalto = homero->getSueloActual() - homero->y();
-
             if (alturaDelSalto < 50) {
                 emit jugadorGolpeado();
                 return;
@@ -114,7 +111,7 @@ void Obstaculo::mover() {
     }
 
     if (x() < -100) {
-        timerMovimiento->stop();
+        detener();
         if (scene()) scene()->removeItem(this);
         deleteLater();
     }
@@ -127,9 +124,7 @@ void Obstaculo::detener() {
 }
 
 Obstaculo::~Obstaculo() {
-    if (timerMovimiento) {
-        timerMovimiento->stop();
-    }
+    detener();
     if (marcaImpacto) {
         if (marcaImpacto->scene()) marcaImpacto->scene()->removeItem(marcaImpacto);
         delete marcaImpacto;

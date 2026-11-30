@@ -9,13 +9,13 @@ PersonajeBase::PersonajeBase() {
 }
 
 void PersonajeBase::morir() {
-    if (timerJuego->isActive()) {
+    if (timerJuego && timerJuego->isActive()) {
         timerJuego->stop();
     }
 }
 
 void PersonajeBase::revivir() {
-    if (!timerJuego->isActive()) {
+    if (timerJuego && !timerJuego->isActive()) {
         timerJuego->start(16);
     }
 }
@@ -24,5 +24,3 @@ void PersonajeBase::tickPrincipal() {
     actualizarMovimiento();
     actualizarAnimacion();
 }
-
-PersonajeBase::~PersonajeBase() {}

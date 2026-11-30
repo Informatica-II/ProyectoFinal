@@ -3,6 +3,8 @@
 
 #include "PersonajeBase.h"
 #include <QPixmap>
+#include <QKeyEvent>
+#include <QTimer>
 
 class PersonajeNivel1 : public PersonajeBase {
 private:
@@ -24,6 +26,9 @@ private:
     int frameActual;
     int contadorAnimacion;
 
+    bool invulnerable;
+    QTimer* timerInvulnerable;
+
 protected:
     void keyPressEvent(QKeyEvent *event) override;
 
@@ -34,6 +39,8 @@ public:
     void actualizarAnimacion() override;
     float getSueloActual() const { return limiteSueloY; }
     void resetearPosicion();
+    void activarInvulnerabilidad(int duracionMs = 6000);
+    bool esInvulnerable() const { return invulnerable; }
 };
 
 #endif // PERSONAJENIVEL1_H

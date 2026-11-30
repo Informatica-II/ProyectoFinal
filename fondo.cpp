@@ -1,11 +1,12 @@
 #include "Fondo.h"
+#include <QPixmap>
 
 Fondo::Fondo(const char* rutaImagen, int posX, int velocidad) {
     QPixmap pixMap(rutaImagen);
     setPixmap(pixMap);
 
-    this->velocidadX = velocidad;
-    this->anchoImagen = pixMap.width();
+    velocidadX = velocidad;
+    anchoImagen = pixMap.width();
 
     setPos(posX, 0);
     setZValue(-1);
@@ -16,13 +17,13 @@ Fondo::Fondo(const char* rutaImagen, int posX, int velocidad) {
 }
 
 void Fondo::detener() {
-    if (timerMovimiento->isActive()) {
+    if (timerMovimiento && timerMovimiento->isActive()) {
         timerMovimiento->stop();
     }
 }
 
 void Fondo::reanudar() {
-    if (!timerMovimiento->isActive()) {
+    if (timerMovimiento && !timerMovimiento->isActive()) {
         timerMovimiento->start(16);
     }
 }

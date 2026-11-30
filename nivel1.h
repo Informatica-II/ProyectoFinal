@@ -3,11 +3,15 @@
 
 #include <QObject>
 #include <QGraphicsScene>
-#include "PersonajeNivel1.h"
-#include "Fondo.h"
 #include <QGraphicsTextItem>
 #include <QPushButton>
 #include <QGraphicsProxyWidget>
+#include <QMediaPlayer>
+#include <QAudioOutput>
+#include <QTemporaryFile>
+#include <QTimer>
+#include "PersonajeNivel1.h"
+#include "Fondo.h"
 
 class Nivel1 : public QObject {
     Q_OBJECT
@@ -46,8 +50,21 @@ private:
     int intervaloAtaqueAvalancha;
     float tiempoVueloEscombro;
 
+    QTimer* timerGeneradorBonos;
+    int intervaloBono;
+
+    QMediaPlayer* musicaFondo;
+    QAudioOutput* salidaAudio;
+    QTemporaryFile* tempMusica;
+
+    void iniciarMusicaFondo();
+    void detenerMusicaFondo();
+    void detenerPartida();
+    void limpiarEntidadesActivas();
+
 private slots:
     void generarObstaculo();
+    void generarBono();
     void lanzarEscombro();
     void ejecutarGameOver();
     void reiniciarNivel();

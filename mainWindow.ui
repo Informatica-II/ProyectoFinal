@@ -17,26 +17,62 @@
    <string>MainWindow</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <layout class="QGridLayout" name="gridLayout">
-    <property name="leftMargin">
-     <number>0</number>
+   <widget class="QGraphicsView" name="graphicsView">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>10</y>
+      <width>1376</width>
+      <height>834</height>
+     </rect>
     </property>
-    <property name="topMargin">
-     <number>0</number>
+   </widget>
+   <widget class="QPushButton" name="BtnNivel1">
+    <property name="geometry">
+     <rect>
+      <x>590</x>
+      <y>230</y>
+      <width>171</width>
+      <height>71</height>
+     </rect>
     </property>
-    <property name="rightMargin">
-     <number>0</number>
+    <property name="text">
+     <string>Nivel 1</string>
     </property>
-    <property name="bottomMargin">
-     <number>0</number>
+   </widget>
+   <widget class="QPushButton" name="BtnNivel2">
+    <property name="geometry">
+     <rect>
+      <x>590</x>
+      <y>360</y>
+      <width>171</width>
+      <height>71</height>
+     </rect>
     </property>
-    <property name="spacing">
-     <number>0</number>
+    <property name="text">
+     <string>Nivel 2</string>
     </property>
-    <item row="0" column="0">
-     <widget class="QGraphicsView" name="graphicsView"/>
-    </item>
-   </layout>
+   </widget>
+   <widget class="QLabel" name="label">
+    <property name="enabled">
+     <bool>true</bool>
+    </property>
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>0</y>
+      <width>1376</width>
+      <height>768</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>TextLabel</string>
+    </property>
+   </widget>
+   <zorder>label</zorder>
+   <zorder>graphicsView</zorder>
+   <zorder>BtnNivel1</zorder>
+   <zorder>BtnNivel2</zorder>
   </widget>
  </widget>
  <resources/>

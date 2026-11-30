@@ -3,7 +3,6 @@
 
 #include <QObject>
 #include <QGraphicsPixmapItem>
-#include <QKeyEvent>
 #include <QTimer>
 
 class PersonajeBase : public QObject, public QGraphicsPixmapItem {
@@ -17,7 +16,7 @@ public:
     void morir();
     void revivir();
 
-    virtual ~PersonajeBase();
+    virtual ~PersonajeBase() = default;
 
 public slots:
     void tickPrincipal();
